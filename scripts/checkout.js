@@ -1,4 +1,4 @@
-import {cart, removeFromCart} from '../data/cart.js';
+import {cart, removeFromCart,updateDeliveryOption} from '../data/cart.js';
 import {products} from '../data/products.js';
 import {formatCurrency} from './utils/money.js';
 import dayjs from 'https://unpkg.com/supersimpledev@8.5.0/dayjs/esm/index.js';
@@ -19,12 +19,27 @@ cart.forEach((cartItem) => {
       matchingProduct = product;
     }
   });
+  let deliveryOption;
+  const id=cartItem.deliveryOptionId;
+  deliveryOptions.forEach((option)=>{
+         if(option.id === id){
+          deliveryOption=option;
+         }
+  });
+   const today=dayjs();
+         const deliveryDate=today.add(
+          deliveryOption.deliveryDays,
+          'days'
+         );
+         const dateString = deliveryDate.format(
+        'dddd, MMMM D'
+      );
 
   cartSummaryHTML += `
     <div class="cart-item-container
       js-cart-item-container-${matchingProduct.id}">
       <div class="delivery-date">
-        Delivery date: Tuesday, June 21
+        Delivery date: ${dateString}
       </div>
 
       <div class="cart-item-details-grid">
@@ -36,7 +51,7 @@ cart.forEach((cartItem) => {
             ${matchingProduct.name}
           </div>
           <div class="product-price">
-            $${formatCurrency(matchingProduct.priceCents)}
+            $${formatCurrency(matchingProduct.priceCents,cartItem)}
           </div>
           <div class="product-quantity">
             <span>
@@ -55,14 +70,14 @@ cart.forEach((cartItem) => {
           <div class="delivery-options-title">
             Choose a delivery option:
           </div>
-          ${deliveryOptionsHTML(matchingProduct)}
+          ${deliveryOptionsHTML(matchingProduct,cartItem)}
         </div>
       </div>
     </div>
   `;
 });
 
-function deliveryOptionsHTML(matchingProduct){
+function deliveryOptionsHTML(matchingProduct,cartItem){
   let html='';
        deliveryOptions.forEach((deliveryOption)=>{
          const today=dayjs();
@@ -77,8 +92,11 @@ function deliveryOptionsHTML(matchingProduct){
           'Free':
           `$${formatCurrency(deliveryOption.priceCents)} - `;
 
-         html+=`<div class="delivery-option">
+          const ischecked=deliveryOption.id===cartItem.deliveryOptionId;
+
+         html+=`<div class="delivery-option js-delivery-option" data-product-id="${matchingProduct.id}" data-delivery-option-id="${deliveryOption.id}">
               <input type="radio"
+             ${ischecked?'checked':''}
                 class="delivery-option-input"
                 name="delivery-option-${matchingProduct.id}">
               <div>
@@ -112,3 +130,12 @@ document.querySelectorAll('.js-delete-link')
       container.remove();
     });
   });
+
+
+  document.querySelectorAll('.js-delivery-option').forEach((element)=>{
+    element.addEventListener('click',()=>{
+           const productId=element.dataset.productId;
+           const deliveryOptionId=element.dataset.deliveryOptionId;
+           updateDeliveryOption(productId,deliveryOptionId);
+    })
+  })
